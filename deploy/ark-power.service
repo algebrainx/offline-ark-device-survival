@@ -1,0 +1,12 @@
+[Unit]
+Description=Offline-Ark battery daemon
+
+[Service]
+WorkingDirectory=@DIR@
+RuntimeDirectory=ark-device
+RuntimeDirectoryMode=0755
+ExecStart=/usr/bin/python3 -m ark_device power --source sysfs --saver-cmd "/usr/bin/nmcli radio wifi on" --shutdown-cmd "/usr/sbin/shutdown -h now"
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
