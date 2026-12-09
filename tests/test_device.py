@@ -2,7 +2,7 @@ import json, os, sys, tempfile, threading, unittest, urllib.request
 from http.server import ThreadingHTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from ark_device import ask, power, runtime, serve
+from ark_device import ask, battery, power, runtime, serve
 from ark_device.__main__ import main
 
 PAGE = "---\ntitle: Wasser\n---\n## Abkochen\nWasser mindestens drei Minuten sprudelnd kochen, dann abkühlen lassen.\n\n## Vorrat\nPro Person und Tag etwa zwei Liter Trinkwasser lagern.\n"
@@ -64,6 +64,26 @@ class PowerT(unittest.TestCase):
             out = power.run(None, lambda: (6, False), st, once=True, dry_run=True, actions={"shutdown": "echo bye"})
             self.assertEqual(out, "shutdown")
             self.assertEqual(json.load(open(st))["mode"], "shutdown")
+
+
+class BatteryT(unittest.TestCase):
+    def test_curve_points_and_clamp(self):
+        self.assertEqual(battery.lipo_percent(4.2), 100)
+        self.assertEqual(battery.lipo_percent(4.5), 100)
+        self.assertEqual(battery.lipo_percent(3.0), 0)
+        self.assertEqual(battery.lipo_percent(3.7), 35)
+
+    def test_monotonic(self):
+        vals = [battery.lipo_percent(3.2 + i * 0.01) for i in range(100)]
+        self.assertEqual(vals, sorted(vals))
+
+    def test_read_file_voltage(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "s.json")
+            json.dump({"voltage": 3.8, "charging": True}, open(p, "w"))
+            self.assertEqual(power.read_file(p), (55, True))
+            json.dump({"percent": 12}, open(p, "w"))
+            self.assertEqual(power.read_file(p), (12, False))
 
 
 def decide(p):

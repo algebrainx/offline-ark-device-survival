@@ -1,6 +1,8 @@
 """Battery policy: pick a power mode from the charge level and act on it."""
 import glob, json, os, subprocess, time
 
+from . import battery
+
 MODES = ("normal", "saver", "critical", "shutdown")
 
 
@@ -32,10 +34,12 @@ def read_sysfs(root="/sys/class/power_supply"):
 
 
 def read_file(path):
-    """Read {"percent": 63, "charging": true} written by an external sensor script (e.g. INA219)."""
+    """Read {"percent": 63, "charging": true} or {"voltage": 3.85, "charging": false}
+    written by an external sensor script (e.g. INA219). A voltage is converted with battery.lipo_percent."""
     with open(path, encoding="utf-8") as f:
         d = json.load(f)
-    return int(d["percent"]), bool(d.get("charging", False))
+    pct = int(d["percent"]) if "percent" in d else battery.lipo_percent(float(d["voltage"]))
+    return pct, bool(d.get("charging", False))
 
 
 def write_state(path, percent, charging, mode):
