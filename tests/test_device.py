@@ -113,6 +113,29 @@ class AskT(unittest.TestCase):
         self.assertEqual(main(["ask", "--ark", os.path.join(self.t, "nope"), "x"]), 2)
 
 
+class StatusT(unittest.TestCase):
+    def test_read_state_and_stale(self):
+        t = tempfile.mkdtemp()
+        st = os.path.join(t, "s.json")
+        self.assertIsNone(power.read_state(st))
+        power.write_state(st, 55, True, "normal")
+        now = json.load(open(st))["time"]
+        d = power.read_state(st, now=now + 10)
+        self.assertEqual((d["percent"], d["age"], d["stale"]), (55, 10, False))
+        self.assertTrue(power.read_state(st, now=now + 500)["stale"])
+        open(st, "w").write("not json")
+        self.assertIsNone(power.read_state(st))
+
+    def test_status_cli(self):
+        t = tempfile.mkdtemp()
+        st = os.path.join(t, "s.json")
+        self.assertEqual(main(["status", "--state", st]), 3)
+        power.write_state(st, 30, False, "saver")
+        self.assertEqual(main(["status", "--state", st]), 0)
+        self.assertEqual(main(["status", "--state", st, "--json"]), 0)
+        self.assertEqual(main(["status", "--state", st, "--max-age", "-1"]), 4)
+
+
 class ServeT(unittest.TestCase):
     def test_endpoints(self):
         t = tempfile.mkdtemp()

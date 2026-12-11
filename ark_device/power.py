@@ -50,6 +50,19 @@ def write_state(path, percent, charging, mode):
     os.replace(tmp, path)
 
 
+def read_state(path, now=None, max_age=120):
+    """Read the state file written by the daemon. Adds 'age' (seconds) and 'stale'.
+    Returns None if the file is missing or unreadable."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        d["age"] = max(0, int((now if now is not None else time.time()) - d["time"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    d["stale"] = d["age"] > max_age
+    return d
+
+
 def run(args, source, state_path, interval=30, once=False, dry_run=False, actions=None, **limits):
     """Poll the battery, write the state file and run the action for each mode change."""
     actions = actions or {}

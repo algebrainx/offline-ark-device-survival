@@ -28,6 +28,7 @@ git clone https://github.com/algebrainx/offline-ark-device-survival
 cd offline-ark-device-survival
 ./scripts/setup.sh                 # lädt Offline-Ark nach vendor/
 python -m ark_device serve         # http://<Geräte-IP>:8080 öffnen
+python -m ark_device status        # letzter Akkustand (Exit 4 = veraltet), --json möglich
 ```
 
 Auf dem Gerät mit Autostart und Hotspot:

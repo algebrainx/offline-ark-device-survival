@@ -57,6 +57,7 @@ python -m ark_device runtime --battery-wh 37 --load-w 2 --panel-w 20 --sun-hours
 ### Battery daemon
 
 ```bash
+python -m ark_device status                                      # last battery state (exit 4 if stale); add --json
 python -m ark_device power --once --dry-run                    # reads /sys/class/power_supply
 python -m ark_device power --source /run/sensor.json           # {"percent": 63, "charging": true} or {"voltage": 3.85}
 ```

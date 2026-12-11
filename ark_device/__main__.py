@@ -41,6 +41,11 @@ def main(argv=None):
     d.add_argument("--critical-cmd", default="")
     d.add_argument("--shutdown-cmd", default="shutdown -h now")
 
+    t = sub.add_parser("status", help="show the last battery state written by the power daemon")
+    t.add_argument("--state", default="/run/ark-device/state.json")
+    t.add_argument("--max-age", type=int, default=120, help="seconds after which the state counts as stale")
+    t.add_argument("--json", action="store_true")
+
     args = p.parse_args(argv)
 
     if args.cmd == "ask":
@@ -70,6 +75,19 @@ def main(argv=None):
             print("Per day: use %s Wh, solar %s Wh, balance %s Wh" % (e["day_use_wh"], e["day_solar_wh"], e["day_balance_wh"]))
             print("Sustainable with solar." if e["sustainable"] else "Not sustainable: battery lasts about %s days with this solar input." % e["autonomy_days"])
         return 0
+
+    if args.cmd == "status":
+        st = power.read_state(args.state, max_age=args.max_age)
+        if st is None:
+            print("no state at %s (is the power daemon running?)" % args.state, file=sys.stderr)
+            return 3
+        if args.json:
+            print(json.dumps(st))
+        else:
+            print("Battery: %d%% (%s)  mode: %s  updated %ds ago%s" % (
+                st["percent"], "charging" if st["charging"] else "discharging", st["mode"], st["age"],
+                "  STALE: daemon may be stopped" if st["stale"] else ""))
+        return 4 if st["stale"] else 0
 
     if args.cmd == "serve":
         if not os.path.isdir(args.ark):
